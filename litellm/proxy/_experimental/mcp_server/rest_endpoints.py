@@ -84,6 +84,40 @@ if MCP_AVAILABLE:
         filter_tools_by_allowed_tools,
     )
 
+    MCP_TOOL_CALL_REST_OPENAPI_EXTRA = {
+        "requestBody": {
+            "required": True,
+            "content": {
+                "application/json": {
+                    "schema": {
+                        "type": "object",
+                        "required": ["server_id", "name", "arguments"],
+                        "properties": {
+                            "server_id": {
+                                "type": "string",
+                                "description": "MCP server ID to route the tool call to.",
+                            },
+                            "name": {
+                                "type": "string",
+                                "description": "Name of the MCP tool to call.",
+                            },
+                            "arguments": {
+                                "type": "object",
+                                "description": "JSON object of arguments to pass to the MCP tool.",
+                                "additionalProperties": True,
+                            },
+                        },
+                    },
+                    "example": {
+                        "server_id": "github_mcp",
+                        "name": "list_pull_requests",
+                        "arguments": {"repo": "owner/repo"},
+                    },
+                }
+            },
+        }
+    }
+
     ########################################################
     ############ MCP Server REST API Routes #################
     async def _safe_fire_mcp_success_logging(
@@ -778,7 +812,11 @@ if MCP_AVAILABLE:
                 "message": f"An unexpected error occurred: {str(e)}",
             }
 
-    @router.post("/tools/call", dependencies=[Depends(user_api_key_auth)])
+    @router.post(
+        "/tools/call",
+        dependencies=[Depends(user_api_key_auth)],
+        openapi_extra=MCP_TOOL_CALL_REST_OPENAPI_EXTRA,
+    )
     async def call_tool_rest_api(
         request: Request,
         user_api_key_dict: UserAPIKeyAuth = Depends(user_api_key_auth),

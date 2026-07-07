@@ -2037,6 +2037,21 @@ class TestStdioCommandAllowlist:
 class TestEndpointRoleChecks:
     """Tests for PROXY_ADMIN role checks on MCP test endpoints."""
 
+    def test_tools_call_openapi_schema_documents_required_body(self):
+        route = _get_route("/mcp-rest/tools/call", "POST")
+        request_body = route.openapi_extra["requestBody"]
+        schema = request_body["content"]["application/json"]["schema"]
+        example = request_body["content"]["application/json"]["example"]
+
+        assert request_body["required"] is True
+        assert schema["required"] == ["server_id", "name", "arguments"]
+        assert set(schema["properties"]) == {"server_id", "name", "arguments"}
+        assert example == {
+            "server_id": "github_mcp",
+            "name": "list_pull_requests",
+            "arguments": {"repo": "owner/repo"},
+        }
+
     def test_test_connection_has_auth_dependency(self):
         route = _get_route("/mcp-rest/test/connection", "POST")
         assert _route_has_dependency(route, user_api_key_auth)
